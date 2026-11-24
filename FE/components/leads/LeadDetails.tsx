@@ -33,12 +33,12 @@ export function LeadDetails({ lead }: { lead: Lead }) {
             <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-muted-foreground" /> <span className="text-sm">{lead.phone || "No phone"} {lead.internationalPhone && `(${lead.internationalPhone})`}</span></div>
             <div className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-muted-foreground" />
-              {lead.website ? <a href={lead.website} target="_blank" className="text-sm text-primary underline flex items-center gap-1">{lead.website} <ExternalLink className="w-3 h-3" /></a> : <span className="text-sm text-red-500">No website found</span>}
+              {lead.website ? <a href={lead.website} target="_blank" rel="noreferrer" className="text-sm text-primary underline flex items-center gap-1">{lead.website} <ExternalLink className="w-3 h-3" /></a> : <span className="text-sm text-muted-foreground">Website not listed in OpenStreetMap</span>}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm">Business Status:</span> <Badge variant="outline">{lead.businessStatus || "Unknown"}</Badge>
             </div>
-            {lead.googleMapsUrl && <a href={lead.googleMapsUrl} target="_blank"><Button variant="outline" size="sm"><MapPin className="w-4 h-4 mr-2" />Open Google Maps</Button></a>}
+            {lead.mapUrl && <a href={lead.mapUrl} target="_blank" rel="noreferrer"><Button variant="outline" size="sm"><MapPin className="w-4 h-4 mr-2" />Open map</Button></a>}
           </div>
 
           <div className="space-y-3">

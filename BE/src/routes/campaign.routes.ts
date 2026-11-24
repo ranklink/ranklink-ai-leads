@@ -11,7 +11,6 @@ import { ApiError } from "../utils/api-error";
 const router = Router();
 router.get("/automation/configuration", (_req, res) => {
   const aiConfigured = env.AI_PROVIDER === "nvidia" && Boolean(env.NVIDIA_API_KEY);
-  const googleConfigured = Boolean(env.GOOGLE_PLACES_API_KEY) && env.GOOGLE_PLACES_API_KEY !== "your_google_key";
   const hunterConfigured = Boolean(env.HUNTER_API_KEY);
   const hunterMailboxConfigured = hunterConfigured && Boolean(env.HUNTER_EMAIL_ACCOUNT_ID);
   const outboundConfigured = env.OUTREACH_ENABLED && hunterMailboxConfigured;
@@ -27,7 +26,7 @@ router.get("/automation/configuration", (_req, res) => {
       modes: ["DRAFT_ONLY", "AUTO_SEND"],
       aiProvider: env.AI_PROVIDER,
       aiConfigured,
-      googleConfigured,
+      openStreetMapConfigured: true,
       hunterConfigured,
       hunterMailboxConfigured,
       outboundEnabled: env.OUTREACH_ENABLED,

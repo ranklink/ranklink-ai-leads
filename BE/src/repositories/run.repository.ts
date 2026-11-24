@@ -9,13 +9,13 @@ export const runRepository = {
   async list(campaignId: string | undefined, page: number, limit: number) {
     const where = { campaignId, campaign: { organizationId: currentOrganization() } };
     const [items, total] = await prisma.$transaction([
-      prisma.automationRun.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit, select: { id: true, campaignId: true, status: true, stage: true, attempts: true, aiCalls: true, googleCalls: true, createdAt: true, finishedAt: true, errorMessage: true, campaign: { select: { name: true } }, _count: { select: { assessments: true } } } }),
+      prisma.automationRun.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit, select: { id: true, campaignId: true, status: true, stage: true, attempts: true, aiCalls: true, placesCalls: true, createdAt: true, finishedAt: true, errorMessage: true, campaign: { select: { name: true } }, _count: { select: { assessments: true } } } }),
       prisma.automationRun.count({ where }),
     ]);
     return { items, total, page, limit };
   },
   async get(id: string) {
-    const run = await prisma.automationRun.findFirst({ where: { id, campaign: { organizationId: currentOrganization() } }, include: { campaign: { select: { name: true } }, assessments: { orderBy: { createdAt: "asc" }, take: 20, include: { lead: { select: { id: true, name: true, leadScore: true, googleMapsUrl: true } } } }, events: { orderBy: { createdAt: "desc" }, take: 100 } } });
+    const run = await prisma.automationRun.findFirst({ where: { id, campaign: { organizationId: currentOrganization() } }, include: { campaign: { select: { name: true } }, assessments: { orderBy: { createdAt: "asc" }, take: 20, include: { lead: { select: { id: true, name: true, leadScore: true, mapUrl: true } } } }, events: { orderBy: { createdAt: "desc" }, take: 100 } } });
     if (!run) throw ApiError.notFound("Run not found");
     const { leaseToken: _token, discoveryData: _discovery, ...publicRun } = run;
     return publicRun;
@@ -52,7 +52,7 @@ export const runRepository = {
       return operation(tx);
     });
   },
-  async reserveCall(id: string, leaseToken: string, kind: "aiCalls" | "googleCalls", limit: number) {
+  async reserveCall(id: string, leaseToken: string, kind: "aiCalls" | "placesCalls", limit: number) {
     await this.fenced(id, leaseToken, async tx => {
       const changed = await tx.automationRun.updateMany({ where: { id, [kind]: { lt: limit } }, data: { [kind]: { increment: 1 } } });
       if (!changed.count) throw new BudgetExceeded(`${kind} budget exhausted`);

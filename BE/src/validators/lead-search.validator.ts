@@ -3,9 +3,7 @@ import { z } from "zod";
 export const searchLeadsSchema = z.object({
   keyword: z.string().trim().min(2).max(100),
   location: z.string().trim().min(2).max(200),
-  radius: z.number().int().min(1000).max(50000).default(10000),
   limit: z.number().int().min(1).max(100).default(20),
-  minimumRating: z.number().min(0).max(5).optional(),
   website: z.enum(["ANY", "HAS_WEBSITE", "NO_WEBSITE"]).default("ANY"),
 });
 

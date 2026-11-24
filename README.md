@@ -1,17 +1,17 @@
-# Google Local Business Lead Generation SaaS MVP
+# Leado — Local Business Lead Generation
 
 **Monorepo:** `FE` (Next.js 15) + `BE` (Express + Prisma + MySQL)
 
 ```
 AI-leads/
   FE/  → Next.js frontend (App Router)
-  BE/  → Express API (Google Places New, scoring, CSV, MySQL)
+  BE/  → Express API (OpenStreetMap/Overpass, scoring, CSV, MySQL)
 ```
 
 ## Architecture
 ```
 Next.js  --REST--> Express --Prisma--> MySQL
-                    └─→ Google Places API (New) [Text Search + Place Details, concurrency=5]
+                    └─→ Public OpenStreetMap Overpass API (no key required)
 ```
 
 ## Prereqs
@@ -23,7 +23,7 @@ Next.js  --REST--> Express --Prisma--> MySQL
 cd BE
 npm install
 cp .env.example .env
-# edit DATABASE_URL and GOOGLE_PLACES_API_KEY (or use MOCK_GOOGLE=true)
+# edit DATABASE_URL; business discovery needs no API key
 npx prisma migrate dev --name init
 npx prisma generate
 npm run dev # http://localhost:5000/api/v1/health
@@ -62,10 +62,7 @@ To find company contact details, configure `HUNTER_API_KEY` in `BE/.env`, restar
 
 Create campaigns in `DRAFT_ONLY` mode first. `AUTO_SEND` requires outbound configuration, selects only contacts that meet the campaign confidence and verification rules, enforces the daily send limit, records idempotent Hunter events, and can schedule one opt-in follow-up.
 
-Mock mode (no Google key):
-```bash
-MOCK_GOOGLE=true npm run dev
-```
+Business discovery reads community-mapped OpenStreetMap data through the public Overpass service. No API key or paid place-data plan is required. Results are incomplete when businesses are not mapped or their tags are missing. The app shows website gaps as “not listed,” not as proof that a business has no website. Public Overpass servers enforce fair-use limits and may throttle requests. Include visible attribution to [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright); the data is available under the Open Database License (ODbL).
 
 ## Telegram lead-search assistant
 
@@ -107,11 +104,11 @@ npm run dev # http://localhost:3000
 
 ## Render deployment (frontend, API, and always-on worker)
 
-This repository includes a Render Blueprint for the Next.js frontend, Express API, and Telegram/automation worker. The database is external: create a TiDB Cloud Starter database and use its Prisma-compatible MySQL connection string with TLS enabled (`sslaccept=strict`). TiDB requires TLS for public endpoints; see [TiDB's Prisma connection guide](https://docs.pingcap.com/developer/dev-guide-sample-application-nodejs-prisma/). Do not commit or share the connection string, Telegram bot token, bootstrap password, or Google Places key.
+This repository includes a Render Blueprint for the Next.js frontend, Express API, and Telegram/automation worker. The database is external: create a TiDB Cloud Starter database and use its Prisma-compatible MySQL connection string with TLS enabled (`sslaccept=strict`). TiDB requires TLS for public endpoints; see [TiDB's Prisma connection guide](https://docs.pingcap.com/developer/dev-guide-sample-application-nodejs-prisma/). Do not commit or share the connection string, Telegram bot token, or bootstrap password.
 
 1. Push this project to a private GitHub repository and connect it to Render.
 2. Create a TiDB Cloud Starter instance and database. Copy its Prisma-compatible MySQL URL (including `sslaccept=strict`).
-3. In Render, create a Blueprint from the repository root using `render.yaml`. Enter the `DATABASE_URL`, `GOOGLE_PLACES_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), and `FRONTEND_URL` as private environment values. `FRONTEND_URL` must be the exact HTTPS URL Render assigns to `ai-leads-frontend` (no trailing slash).
+3. In Render, create a Blueprint from the repository root using `render.yaml`. Enter the `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), and `FRONTEND_URL` as private environment values. `FRONTEND_URL` must be the exact HTTPS URL Render assigns to `ai-leads-frontend` (no trailing slash). OpenStreetMap search needs no API key.
 4. The API creates a `Default Workspace` organization on first use if the database has no organization. Requests use the first created organization.
 5. The worker uses Telegram long polling, so no inbound Telegram webhook URL is required. Keep the worker running to process bot commands and automation jobs.
 
@@ -119,7 +116,7 @@ This repository includes a Render Blueprint for the Next.js frontend, Express AP
 The app does not require sign-in. Anyone who can reach the frontend can access the shared workspace and its lead data. Keep the frontend and API deployment private if that data must remain private.
 
 ## API Examples
-- `POST /api/v1/leads/search` {keyword, location, radius, limit, minimumRating, website}
+- `POST /api/v1/leads/search` {keyword, location, limit, website}
 - `GET /api/v1/leads?page=1&limit=25&website=NO_WEBSITE&minScore=80`
 - `GET /api/v1/leads/:id`
 - `GET /api/v1/leads/export?website=NO_WEBSITE&minScore=80` → CSV
@@ -127,7 +124,7 @@ The app does not require sign-in. Anyone who can reach the frontend can access t
 - `GET /api/v1/dashboard/stats`
 
 ## Workflow
-Find Leads → Validate (Zod) → Create LeadSearch → Google Text Search → Normalize → Place Details (concurrency 5) → lead score + opportunities → Prisma upsert (placeId dedupe) → SearchLead relations → return to Next.js → table + filters + CSV.
+Find Leads → Validate (Zod) → Create LeadSearch → Overpass area and business query → normalize OSM tags → lead score + opportunities → Prisma upsert (OSM element dedupe) → SearchLead relations → return to Next.js → table + filters + CSV. OpenStreetMap does not provide ratings, reviews, or guaranteed complete contact details.
 
 ## Tests
 ```bash

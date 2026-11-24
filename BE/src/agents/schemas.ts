@@ -5,7 +5,7 @@ export const evidenceSchema = z.object({
   fact: z.string().min(1).max(2000),
   sourceUrl: z.string().url().nullable(),
   observedAt: z.string().datetime(),
-  sourceType: z.enum(["GOOGLE_PLACES", "BUSINESS_WEBSITE", "CUSTOMER_REVIEW", "APPLICATION"]),
+  sourceType: z.enum(["OPENSTREETMAP", "GOOGLE_PLACES", "BUSINESS_WEBSITE", "CUSTOMER_REVIEW", "APPLICATION"]),
 }).strict();
 
 export const researchInputSchema = z.object({

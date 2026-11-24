@@ -34,7 +34,7 @@ export interface Lead {
   phone: string | null;
   internationalPhone: string | null;
   website: string | null;
-  googleMapsUrl: string | null;
+  mapUrl: string | null;
   rating: number | null;
   reviewCount: number;
   businessStatus: string | null;

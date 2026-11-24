@@ -109,16 +109,16 @@ async function executeResearch(job: AgentJob) {
   const lead = await prisma.lead.findFirst({ where: { id: job.leadId, organizationId: job.organizationId }, include: { reviews: { orderBy: { createdAt: "desc" }, take: 10 } } });
   if (!lead) throw new Error("LEAD_NOT_FOUND");
   const observedAt = lead.updatedAt.toISOString();
-  const googleUrl = safeSourceUrl(lead.googleMapsUrl);
+  const mapUrl = safeSourceUrl(lead.mapUrl);
   const websiteUrl = safeSourceUrl(lead.website);
   const evidence: ResearchInput["evidence"] = [
-    { id: "name", fact: `Business name: ${lead.name}`, sourceUrl: googleUrl, observedAt, sourceType: "GOOGLE_PLACES" },
-    { id: "category", fact: `Category: ${lead.category ?? "unknown"}`, sourceUrl: googleUrl, observedAt, sourceType: "GOOGLE_PLACES" },
-    { id: "address", fact: `Address: ${lead.address ?? "unknown"}`, sourceUrl: googleUrl, observedAt, sourceType: "GOOGLE_PLACES" },
-    { id: "website", fact: `Website reported by source: ${lead.website ?? "not provided"}`, sourceUrl: websiteUrl ?? googleUrl, observedAt, sourceType: "GOOGLE_PLACES" },
-    { id: "phone", fact: `Phone reported by source: ${lead.phone ?? "not provided"}`, sourceUrl: googleUrl, observedAt, sourceType: "GOOGLE_PLACES" },
-    { id: "rating", fact: `Rating: ${lead.rating ?? "unknown"}; review count: ${lead.reviewCount}`, sourceUrl: googleUrl, observedAt, sourceType: "GOOGLE_PLACES" },
-    ...lead.reviews.filter(review => review.comment).map((review, index) => ({ id: `review_${index}`, fact: `Reviewer opinion: ${review.comment!.slice(0, 1500)}`, sourceUrl: googleUrl, observedAt: (review.publishedAt ?? review.createdAt).toISOString(), sourceType: "CUSTOMER_REVIEW" as const })),
+    { id: "name", fact: `Business name: ${lead.name}`, sourceUrl: mapUrl, observedAt, sourceType: "OPENSTREETMAP" },
+    { id: "category", fact: `Category: ${lead.category ?? "unknown"}`, sourceUrl: mapUrl, observedAt, sourceType: "OPENSTREETMAP" },
+    { id: "address", fact: `Address: ${lead.address ?? "unknown"}`, sourceUrl: mapUrl, observedAt, sourceType: "OPENSTREETMAP" },
+    { id: "website", fact: `Website listed by source: ${lead.website ?? "not listed"}`, sourceUrl: websiteUrl ?? mapUrl, observedAt, sourceType: "OPENSTREETMAP" },
+    { id: "phone", fact: `Phone listed by source: ${lead.phone ?? "not listed"}`, sourceUrl: mapUrl, observedAt, sourceType: "OPENSTREETMAP" },
+    { id: "rating", fact: "Ratings and review counts are not provided by OpenStreetMap.", sourceUrl: mapUrl, observedAt, sourceType: "OPENSTREETMAP" },
+    ...lead.reviews.filter(review => review.comment).map((review, index) => ({ id: `review_${index}`, fact: `Reviewer opinion: ${review.comment!.slice(0, 1500)}`, sourceUrl: mapUrl, observedAt: (review.publishedAt ?? review.createdAt).toISOString(), sourceType: "CUSTOMER_REVIEW" as const })),
   ];
   const output = await runResearchAgent(job, { leadId: lead.id, name: lead.name, category: lead.category, address: lead.address, website: websiteUrl, phone: lead.phone, rating: lead.rating, reviewCount: lead.reviewCount, businessStatus: lead.businessStatus, evidence });
   const research = await prisma.leadResearch.create({ data: { organizationId: job.organizationId, leadId: lead.id, jobId: job.id, version: input.version, summary: output.summary, signals: json(output.signals), evidence: json(evidence.filter(item => output.evidenceIds.includes(item.id))), missingFields: json(output.missingFields), confidence: output.confidence } });
@@ -190,7 +190,7 @@ async function executeOutreach(job: AgentJob) {
     : config.mode === "AUTO_SEND"
       ? await selectCampaignRecipient(job.organizationId, job.leadId, config)
       : { email: null, name: input.recipientName };
-  const evidence = z.array(z.object({ id: z.string(), fact: z.string(), sourceUrl: z.string().nullable(), observedAt: z.string(), sourceType: z.enum(["GOOGLE_PLACES", "BUSINESS_WEBSITE", "CUSTOMER_REVIEW", "APPLICATION"]) })).parse(qualification.research.evidence);
+  const evidence = z.array(z.object({ id: z.string(), fact: z.string(), sourceUrl: z.string().nullable(), observedAt: z.string(), sourceType: z.enum(["OPENSTREETMAP", "GOOGLE_PLACES", "BUSINESS_WEBSITE", "CUSTOMER_REVIEW", "APPLICATION"]) })).parse(qualification.research.evidence);
   const output = await runOutreachAgent(job, { leadId: job.leadId, companyName: qualification.lead.name, recipientEmail: selectedRecipient.email, recipientName: selectedRecipient.name, senderName: config.senderName, offer: config.offer, qualification: { score: qualification.score, fit: qualification.fit, reasons: z.array(z.string()).parse(qualification.reasons), risks: z.array(z.string()).parse(qualification.risks), recommendedAction: z.enum(["REJECT", "REVIEW", "APPROVE_FOR_OUTREACH"]).parse(qualification.recommendedAction), confidence: qualification.confidence }, evidence });
   const draft = await prisma.outreachDraft.create({ data: { organizationId: job.organizationId, leadId: job.leadId, qualificationId: qualification.id, jobId: job.id, recipientEmail: selectedRecipient.email, recipientName: selectedRecipient.name, subject: output.subject, body: output.body, personalizationEvidenceIds: json(output.personalizationEvidenceIds), version: input.version, status: config.mode === "AUTO_SEND" ? "APPROVED" : "REVIEW", approvedBy: config.mode === "AUTO_SEND" ? "worker" : null, approvedAt: config.mode === "AUTO_SEND" ? new Date() : null } });
   if (job.assessmentId) await prisma.leadAssessment.update({ where: { id: job.assessmentId }, data: { subject: draft.subject, body: draft.body, version: draft.version, status: config.mode === "AUTO_SEND" ? "APPROVED" : "REVIEW", approvedAt: config.mode === "AUTO_SEND" ? new Date() : null, approvedBy: config.mode === "AUTO_SEND" ? "worker" : null } });

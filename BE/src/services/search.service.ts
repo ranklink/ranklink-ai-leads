@@ -1,6 +1,6 @@
 import { searchRepository } from "../repositories/search.repository";
 import { leadRepository } from "../repositories/lead.repository";
-import { searchPlaces, searchAndEnrich, normalizePlace } from "./google-places.service";
+import { searchAndEnrich } from "./openstreetmap.service";
 import { calculateLeadScore } from "./lead-scoring.service";
 import { detectOpportunities, opportunitySummary } from "./opportunity.service";
 import { ApiError } from "../utils/api-error";
@@ -13,29 +13,24 @@ export class SearchService {
     const search = await searchRepository.create({
       keyword: input.keyword,
       location: input.location,
-      radius: input.radius,
-      minimumRating: input.minimumRating,
-      websiteFilter: input.website as any,
+      websiteFilter: input.website,
       requestedCount: input.limit,
       status: "PROCESSING",
     });
 
     try {
       const textQuery = `${input.keyword} in ${input.location}`;
-      const normalized = await searchAndEnrich(textQuery, input.limit);
+      const normalized = await searchAndEnrich(textQuery, Math.min(Math.max(input.limit * 5, 100), 500));
 
       // Apply filters that are lead-level
       let filtered = normalized;
-
-      if (input.minimumRating !== undefined) {
-        filtered = filtered.filter((l) => (l.rating ?? 0) >= input.minimumRating!);
-      }
 
       if (input.website === "HAS_WEBSITE") {
         filtered = filtered.filter((l) => !!l.website);
       } else if (input.website === "NO_WEBSITE") {
         filtered = filtered.filter((l) => !l.website);
       }
+      filtered = filtered.slice(0, input.limit);
 
       // Upsert each lead
       const leadIds: string[] = [];
@@ -71,7 +66,7 @@ export class SearchService {
           phone: n.phone,
           internationalPhone: n.internationalPhone,
           website: n.website,
-          googleMapsUrl: n.googleMapsUrl,
+          mapUrl: n.mapUrl,
           rating: n.rating,
           reviewCount: n.reviewCount,
           businessStatus: n.businessStatus,
@@ -106,12 +101,13 @@ export class SearchService {
         resultCount: leadsForResponse.length,
         leads: leadsForResponse,
       };
-    } catch (err: any) {
+    } catch (error: unknown) {
       await searchRepository.update(search.id, {
         status: "FAILED",
-        errorMessage: err.message || "Search failed",
+        errorMessage: error instanceof Error ? error.message : "Search failed",
       });
-      throw new ApiError(500, err.message || "Search failed");
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(500, "Search failed. Please try again.");
     }
   }
 

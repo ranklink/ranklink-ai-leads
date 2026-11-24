@@ -97,11 +97,11 @@ export default function SettingsPage() {
         <h3 className="font-semibold">API Configuration</h3>
         <p className="text-sm text-muted-foreground">Frontend connects to Express API via NEXT_PUBLIC_API_URL.</p>
         <code className="block bg-muted p-3 rounded text-xs">NEXT_PUBLIC_API_URL={process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"}</code>
-        <p className="text-xs text-muted-foreground">Google Places API key is stored only in backend/.env and never exposed to the frontend.</p>
+        <p className="text-xs text-muted-foreground">Business discovery uses OpenStreetMap data through the public Overpass API. No API key is required. Results depend on community mapping and the public service may throttle heavy use. © <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
       </div>
       <div className="border rounded-xl p-6 space-y-2">
         <h3 className="font-semibold">Architecture</h3>
-        <p className="text-sm text-muted-foreground">Next.js (UI) → Express.js (validation, Places, scoring, MySQL via Prisma) → Google Places API (New) — Text Search + Place Details with controlled concurrency (5).</p>
+        <p className="text-sm text-muted-foreground">Next.js (UI) → Express.js (validation, OpenStreetMap discovery, scoring, MySQL via Prisma) → public Overpass API. The data is free and requires attribution; public Overpass servers have usage limits.</p>
       </div>
     </div>
   );

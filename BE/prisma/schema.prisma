@@ -21,7 +21,7 @@ model Lead {
   phone              String?             @db.VarChar(100)
   internationalPhone String?             @db.VarChar(100)
   website            String?             @db.Text
-  googleMapsUrl      String?             @db.Text
+  mapUrl             String?             @map("googleMapsUrl") @db.Text
   rating             Float?
   reviewCount        Int                 @default(0)
   businessStatus     String?             @db.VarChar(100)
@@ -260,7 +260,7 @@ model AutomationRun {
   search          LeadSearch?      @relation(fields: [searchId], references: [id])
   attempts        Int              @default(0)
   aiCalls         Int              @default(0)
-  googleCalls     Int              @default(0)
+  placesCalls     Int              @default(0) @map("googleCalls")
   discoveryData   Json?
   leaseToken      String?          @db.VarChar(64)
   leaseUntil      DateTime?

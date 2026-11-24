@@ -14,8 +14,6 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
-      - key: GOOGLE_PLACES_API_KEY
-        sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_BOT_USERNAME
@@ -36,8 +34,6 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
-      - key: GOOGLE_PLACES_API_KEY
         sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false

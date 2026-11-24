@@ -11,12 +11,12 @@ export function detectOpportunities(input: OpportunityInput): Opportunity[] {
   const opportunities: Opportunity[] = [];
 
   if (!input.website) {
-    opportunities.push({ type: "NO_WEBSITE", label: "No website" });
+    opportunities.push({ type: "NO_WEBSITE", label: "Website not listed in source" });
   }
 
   const rc = input.reviewCount ?? 0;
-  if (rc <= 20) {
-    opportunities.push({ type: "LOW_REVIEW_COUNT", label: "Low Google review count" });
+  if ((input.rating !== null && input.rating !== undefined) || rc > 0) {
+    if (rc <= 20) opportunities.push({ type: "LOW_REVIEW_COUNT", label: "Few reviews recorded" });
   }
 
   if (input.rating !== null && input.rating !== undefined) {

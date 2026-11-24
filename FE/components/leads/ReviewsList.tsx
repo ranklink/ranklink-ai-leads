@@ -9,7 +9,7 @@ export function ReviewsList({ reviews }: { reviews: Review[] }) {
       <CardHeader><CardTitle className="text-lg">Google Reviews • Recent / Relevant Reviews</CardTitle></CardHeader>
       <CardContent>
         {reviews.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No reviews available. Google Places may return a limited subset.</p>
+          <p className="text-sm text-muted-foreground">OpenStreetMap does not provide business reviews.</p>
         ) : (
           <div className="space-y-4">
             {reviews.map((r) => (

@@ -31,7 +31,7 @@ export function LeadFilters({ filters, onChange, onExport }: { filters: Filters;
         <Select value={filters.website} onChange={(e) => update("website", e.target.value)}>
           <option value="ANY">Any</option>
           <option value="HAS_WEBSITE">Has website</option>
-          <option value="NO_WEBSITE">No website</option>
+          <option value="NO_WEBSITE">Website not listed</option>
         </Select>
       </div>
       <div>

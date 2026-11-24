@@ -14,12 +14,10 @@ export function calculateLeadScore(lead: LeadScoreInput): number {
   }
 
   const reviewCount = lead.reviewCount ?? 0;
-  if (reviewCount <= 10) {
-    score += 20;
-  } else if (reviewCount <= 50) {
-    score += 15;
-  } else if (reviewCount <= 100) {
-    score += 5;
+  if (lead.rating !== null && lead.rating !== undefined || reviewCount > 0) {
+    if (reviewCount <= 10) score += 20;
+    else if (reviewCount <= 50) score += 15;
+    else if (reviewCount <= 100) score += 5;
   }
 
   if (lead.rating !== null && lead.rating !== undefined) {

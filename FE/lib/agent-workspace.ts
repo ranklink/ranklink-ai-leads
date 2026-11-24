@@ -12,7 +12,7 @@ export interface AgentStage {
 }
 
 export const AGENT_STAGES: AgentStage[] = [
-  { id: "discovery", name: "Discovery", role: "Finds local prospects", color: "#4c7df0", description: "Searches Google Places for businesses that match an active campaign." },
+  { id: "discovery", name: "Discovery", role: "Finds local prospects", color: "#4c7df0", description: "Searches OpenStreetMap for businesses that match an active campaign." },
   { id: "qualification", name: "Qualification", role: "Checks fit and evidence", color: "#19a87b", description: "Reviews business details against campaign criteria and records supporting evidence." },
   { id: "drafting", name: "Drafting", role: "Prepares relevant outreach", color: "#e9933d", description: "Creates a reviewable draft for leads that meet the campaign rules." },
   { id: "review", name: "Human review", role: "Keeps decisions in your hands", color: "#9664d8", description: "Routes decisions and drafts for approval before any configured outreach." },

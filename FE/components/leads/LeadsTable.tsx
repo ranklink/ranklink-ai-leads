@@ -41,7 +41,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
                   Available <ExternalLink className="w-3 h-3" />
                 </a>
               ) : (
-                <span className="text-red-500 text-xs font-medium">No website</span>
+                <span className="text-muted-foreground text-xs font-medium">Website not listed</span>
               )}
             </TableCell>
             <TableCell className="text-xs">{lead.phone || "-"}</TableCell>

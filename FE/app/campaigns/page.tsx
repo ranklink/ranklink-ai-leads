@@ -76,7 +76,7 @@ export default function CampaignsPage() {
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Readiness label="AI drafting" ready={configuration.data?.aiConfigured ?? false} value={configuration.data?.aiConfigured ? "NVIDIA model ready" : `${configuration.data?.aiProvider || "unknown"} fallback`} detail={configuration.data?.aiConfigured ? "Model-backed drafts enabled" : "Template output only"} />
-          <Readiness label="Lead discovery" ready={configuration.data?.googleConfigured ?? false} value={configuration.data?.googleConfigured ? "Google Places ready" : "Not configured"} detail="Business discovery and place data" />
+          <Readiness label="Lead discovery" ready={configuration.data?.openStreetMapConfigured ?? true} value="OpenStreetMap ready" detail="Free community-mapped business data" />
           <Readiness label="Contact lookup" ready={configuration.data?.hunterConfigured ?? false} value={configuration.data?.hunterConfigured ? "Hunter configured" : "Not configured"} detail="Contact enrichment and verification" />
           <Readiness label="Email sending" ready={configuration.data?.outboundConfigured ?? false} value={configuration.data?.outboundConfigured ? "Enabled" : "Disabled"} detail={configuration.data?.hunterMailboxConfigured ? "Hunter mailbox connected" : "Hunter mailbox setup required"} />
         </CardContent>

@@ -4,9 +4,7 @@ import type { Lead } from "@/types/lead";
 export interface SearchLeadsPayload {
   keyword: string;
   location: string;
-  radius?: number;
   limit?: number;
-  minimumRating?: number;
   website?: "ANY" | "HAS_WEBSITE" | "NO_WEBSITE";
 }
 

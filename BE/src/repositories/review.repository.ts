@@ -1,6 +1,6 @@
 import prisma from "../config/database";
 import { currentOrganization } from "../context/request-context";
-import type { NormalizedReview } from "../types/google-places.types";
+import type { NormalizedReview } from "../types/openstreetmap.types";
 
 export class ReviewRepository {
   async createMany(leadId: string, reviews: NormalizedReview[]) {

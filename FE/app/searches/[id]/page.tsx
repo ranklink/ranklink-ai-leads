@@ -25,7 +25,7 @@ export default function SearchDetailPage() {
       <div>
         <h1 className="text-2xl font-bold">{search.keyword} — {search.location}</h1>
         <p className="text-muted-foreground text-sm">{search.resultCount} leads found • <Badge>{search.status}</Badge> • {new Date(search.createdAt).toLocaleString()}</p>
-        <p className="text-xs text-muted-foreground">Radius: {search.radius} • Requested: {search.requestedCount} • Filter: {search.websiteFilter} {search.minimumRating ? `• Min Rating: ${search.minimumRating}` : ""}</p>
+        <p className="text-xs text-muted-foreground">Requested: {search.requestedCount} • Website filter: {search.websiteFilter}</p>
       </div>
       <LeadsTable leads={search.leads || []} />
     </div>

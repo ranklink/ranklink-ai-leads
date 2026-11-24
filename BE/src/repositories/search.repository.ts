@@ -6,8 +6,6 @@ export class SearchRepository {
   async create(data: {
     keyword: string;
     location: string;
-    radius?: number;
-    minimumRating?: number;
     websiteFilter?: "ANY" | "HAS_WEBSITE" | "NO_WEBSITE";
     requestedCount: number;
     status?: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
@@ -17,8 +15,6 @@ export class SearchRepository {
         organizationId: currentOrganization(),
         keyword: data.keyword,
         location: data.location,
-        radius: data.radius,
-        minimumRating: data.minimumRating,
         websiteFilter: data.websiteFilter,
         requestedCount: data.requestedCount,
         status: data.status,

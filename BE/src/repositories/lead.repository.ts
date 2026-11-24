@@ -14,7 +14,7 @@ export class LeadRepository {
     phone?: string | null;
     internationalPhone?: string | null;
     website?: string | null;
-    googleMapsUrl?: string | null;
+    mapUrl?: string | null;
     rating?: number | null;
     reviewCount: number;
     businessStatus?: string | null;
@@ -34,7 +34,7 @@ export class LeadRepository {
         phone: data.phone,
         internationalPhone: data.internationalPhone,
         website: data.website,
-        googleMapsUrl: data.googleMapsUrl,
+        mapUrl: data.mapUrl,
         rating: data.rating,
         reviewCount: data.reviewCount,
         businessStatus: data.businessStatus,
@@ -55,7 +55,7 @@ export class LeadRepository {
         phone: data.phone,
         internationalPhone: data.internationalPhone,
         website: data.website,
-        googleMapsUrl: data.googleMapsUrl,
+        mapUrl: data.mapUrl,
         rating: data.rating,
         reviewCount: data.reviewCount,
         businessStatus: data.businessStatus,
