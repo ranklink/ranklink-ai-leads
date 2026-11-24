@@ -1,7 +1,12 @@
 import { ApiError } from "../utils/api-error";
 import type { NormalizedLead } from "../types/openstreetmap.types";
 
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+// Public Overpass instances can become temporarily overloaded. Keep a single
+// fallback so a failed request does not multiply load across several servers.
+const OVERPASS_URLS = [
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
+];
 const CACHE_TTL_MS = 5 * 60_000;
 const MAX_CACHE_ENTRIES = 100;
 type OverpassElement = { type: "node" | "way" | "relation"; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
@@ -40,7 +45,11 @@ function buildQuery(keyword: string, location: string, limit: number) {
     `nwr["${key}"]["name"~"${keywordPattern}",i](area.searchArea);`,
     `nwr["${key}"~"${keywordPattern}",i](area.searchArea);`,
   ]).join("\n  ");
-  return `[out:json][timeout:25];\n${area}\n(\n  ${matches}\n);\nout center tags ${Math.min(Math.max(limit * 5, 100), 500)};`;
+  return `[out:json][timeout:25];\n${area}\n(\n  ${matches}\n);\nout center tags ${Math.min(Math.max(limit * 5, 50), 200)};`;
+}
+
+function canRetryOnAnotherInstance(status: number) {
+  return status === 429 || status === 502 || status === 503 || status === 504;
 }
 
 async function queryOverpass(query: string): Promise<OverpassElement[]> {
@@ -49,26 +58,34 @@ async function queryOverpass(query: string): Promise<OverpassElement[]> {
   const pending = inFlight.get(query);
   if (pending) return pending;
   const request = (async () => {
-    let response: Response;
-    try {
-      response = await fetch(OVERPASS_URL, {
-        method: "POST", signal: AbortSignal.timeout(35_000),
-        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", Accept: "application/json", "User-Agent": "Leado/1.0 (business discovery)" },
-        body: new URLSearchParams({ data: query }),
-      });
-    } catch (error) {
-      console.error("[Overpass request failed]", error instanceof Error ? error.message : "unknown error");
-      throw new ApiError(502, "OpenStreetMap search is temporarily unavailable. Please retry shortly.");
+    let lastError: unknown;
+    for (const [index, endpoint] of OVERPASS_URLS.entries()) {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST", signal: AbortSignal.timeout(35_000),
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", Accept: "application/json", "User-Agent": "Leado/1.0 (business discovery)" },
+          body: new URLSearchParams({ data: query }),
+        });
+        if (!response.ok) {
+          console.warn("[Overpass response error]", response.status, new URL(endpoint).host);
+          if (index < OVERPASS_URLS.length - 1 && canRetryOnAnotherInstance(response.status)) continue;
+          throw new ApiError(response.status === 429 || response.status === 503 || response.status === 504 ? 503 : 502,
+            "OpenStreetMap search is temporarily unavailable. Please retry shortly.");
+        }
+        const data = await response.json() as { elements?: OverpassElement[] };
+        const elements = data.elements ?? [];
+        if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
+        cache.set(query, { elements, expiresAt: Date.now() + CACHE_TTL_MS });
+        return elements;
+      } catch (error) {
+        lastError = error;
+        if (error instanceof ApiError) throw error;
+        console.warn("[Overpass request failed]", new URL(endpoint).host, error instanceof Error ? error.message : "unknown error");
+        if (index === OVERPASS_URLS.length - 1) break;
+      }
     }
-    if (!response.ok) {
-      console.error("[Overpass response error]", response.status);
-      throw new ApiError(response.status === 429 || response.status === 504 ? 503 : 502, "OpenStreetMap search is busy. Please retry shortly.");
-    }
-    const data = await response.json() as { elements?: OverpassElement[] };
-    const elements = data.elements ?? [];
-    if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
-    cache.set(query, { elements, expiresAt: Date.now() + CACHE_TTL_MS });
-    return elements;
+    if (lastError instanceof ApiError) throw lastError;
+    throw new ApiError(503, "OpenStreetMap search is temporarily unavailable. Please retry shortly.");
   })();
   inFlight.set(query, request);
   try { return await request; } finally { inFlight.delete(query); }
@@ -79,7 +96,7 @@ export async function searchPlaces(textQuery: string, pageSize: number): Promise
   if (separator < 1) throw new ApiError(400, "Search must include a business keyword and location.");
   const keyword = textQuery.slice(0, separator).trim();
   const location = textQuery.slice(separator + 4).trim();
-  const elements = await queryOverpass(buildQuery(keyword, location, pageSize));
+  const elements = await queryOverpass(buildQuery(keyword, location, Math.min(pageSize, 200)));
   return { elements: elements.map(({ type, id }) => ({ type, id })) };
 }
 
@@ -99,6 +116,6 @@ export function normalizePlace(place: NormalizedLead): NormalizedLead { return p
 export async function searchAndEnrich(textQuery: string, totalLimit: number): Promise<NormalizedLead[]> {
   const separator = textQuery.lastIndexOf(" in ");
   if (separator < 1) throw new ApiError(400, "Search must include a business keyword and location.");
-  const elements = await queryOverpass(buildQuery(textQuery.slice(0, separator), textQuery.slice(separator + 4), totalLimit));
+  const elements = await queryOverpass(buildQuery(textQuery.slice(0, separator), textQuery.slice(separator + 4), Math.min(totalLimit, 200)));
   return elements.map(tagsToLead).filter((lead): lead is NormalizedLead => lead !== null).slice(0, totalLimit);
 }
