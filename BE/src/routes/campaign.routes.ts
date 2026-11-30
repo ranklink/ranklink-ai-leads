@@ -27,6 +27,7 @@ router.get("/automation/configuration", (_req, res) => {
       aiProvider: env.AI_PROVIDER,
       aiConfigured,
       openStreetMapConfigured: true,
+      googlePlacesConfigured: Boolean(env.GOOGLE_PLACES_API_KEY),
       hunterConfigured,
       hunterMailboxConfigured,
       outboundEnabled: env.OUTREACH_ENABLED,

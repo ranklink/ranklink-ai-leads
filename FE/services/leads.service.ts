@@ -6,6 +6,7 @@ export interface SearchLeadsPayload {
   location: string;
   limit?: number;
   website?: "ANY" | "HAS_WEBSITE" | "NO_WEBSITE";
+  provider?: "OPENSTREETMAP" | "GOOGLE_PLACES";
 }
 
 export async function searchLeads(payload: SearchLeadsPayload) {

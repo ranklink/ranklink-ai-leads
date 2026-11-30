@@ -3,13 +3,16 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { searchLeads, type SearchLeadsPayload } from "@/services/leads.service";
+import { automationApi } from "@/services/automation.service";
+import { LeadsTable } from "@/components/leads/LeadsTable";
+import type { Lead } from "@/types/lead";
 import { Loader2, Search, Building2, MapPin, Users, Globe } from "lucide-react";
 
 const schema = z.object({
@@ -17,6 +20,7 @@ const schema = z.object({
   location: z.string().min(2, "Min 2 chars").max(200),
   limit: z.coerce.number().int().min(1).max(100),
   website: z.enum(["ANY", "HAS_WEBSITE", "NO_WEBSITE"]),
+  provider: z.enum(["OPENSTREETMAP", "GOOGLE_PLACES"]),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -34,6 +38,7 @@ export function LeadSearchForm({
 }) {
   const router = useRouter();
   const qc = useQueryClient();
+  const configuration = useQuery({ queryKey: ["automation", "configuration"], queryFn: automationApi.configuration, staleTime: 60_000 });
 
   const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -42,11 +47,13 @@ export function LeadSearchForm({
       location: initialLocation ?? "Monaco",
       limit: 20,
       website: "ANY",
+      provider: "OPENSTREETMAP",
     },
   });
 
   const keywordWatch = watch("keyword");
   const locationWatch = watch("location");
+  const providerWatch = watch("provider");
 
   // sync external changes (AI niche picker)
   React.useEffect(() => {
@@ -67,23 +74,27 @@ export function LeadSearchForm({
         location: data.location,
         limit: Number(data.limit),
         website: data.website,
+        provider: data.provider,
       };
       return searchLeads(payload);
     },
     onSuccess: (data, variables) => {
-      qc.invalidateQueries({ queryKey: ["leads"] });
-      qc.invalidateQueries({ queryKey: ["searches"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      qc.invalidateQueries({ queryKey: ["niches"] });
-      try {
-        localStorage.setItem("lastLeadSearch", JSON.stringify({
-          keyword: variables.keyword,
-          location: variables.location,
-          searchId: data.data.searchId,
-          createdAt: new Date().toISOString(),
-        }));
-      } catch {}
-      router.push(`/searches/${data.data.searchId}`);
+      if (variables.provider === "OPENSTREETMAP") {
+        qc.invalidateQueries({ queryKey: ["leads"] });
+        qc.invalidateQueries({ queryKey: ["searches"] });
+        qc.invalidateQueries({ queryKey: ["dashboard"] });
+      }
+      if (variables.provider === "OPENSTREETMAP") {
+        try {
+          localStorage.setItem("lastLeadSearch", JSON.stringify({
+            keyword: variables.keyword,
+            location: variables.location,
+            searchId: data.data.searchId,
+            createdAt: new Date().toISOString(),
+          }));
+        } catch {}
+      }
+      if (data.data.searchId) router.push(`/searches/${data.data.searchId}`);
     },
   });
 
@@ -97,7 +108,7 @@ export function LeadSearchForm({
           <h2 id="lead-search-title">Find local businesses</h2>
           <p className="lead-search-form-description">Set your market and we’ll surface businesses that fit.</p>
         </div>
-        <span className="lead-search-source"><MapPin aria-hidden="true" size={15} /> OpenStreetMap data</span>
+        <span className="lead-search-source"><MapPin aria-hidden="true" size={15} /> {providerWatch === "GOOGLE_PLACES" ? "Google Places data" : "OpenStreetMap data"}</span>
       </div>
 
       <div className="lead-search-grid">
@@ -131,6 +142,16 @@ export function LeadSearchForm({
           </div>
         </div>
         <div className="lead-search-field">
+          <Label htmlFor="lead-provider" className="lead-search-label">Search provider</Label>
+          <div className="lead-search-select-wrap">
+            <MapPin aria-hidden="true" className="lead-search-field-icon" />
+            <Select id="lead-provider" className="lead-search-select" {...register("provider")}>
+              <option value="OPENSTREETMAP">OpenStreetMap (free)</option>
+              <option value="GOOGLE_PLACES" disabled={!configuration.data?.googlePlacesConfigured}>Google Places{configuration.data?.googlePlacesConfigured ? "" : " (API key required)"}</option>
+            </Select>
+          </div>
+        </div>
+        <div className="lead-search-field">
           <Label htmlFor="lead-website" className="lead-search-label">Website</Label>
           <div className="lead-search-select-wrap">
             <Globe aria-hidden="true" className="lead-search-field-icon" />
@@ -143,15 +164,24 @@ export function LeadSearchForm({
         </div>
       </div>
 
+      {providerWatch === "GOOGLE_PLACES" && <p className="lead-search-form-description">Google Places may incur usage charges. Google returns up to 60 results per search; add GOOGLE_PLACES_API_KEY to the backend environment to enable it.</p>}
+
       {mutation.isError && <p className="lead-search-error" role="alert">{(mutation.error as Error).message}</p>}
       {mutation.isSuccess && <p className="lead-search-success" role="status">Found {mutation.data?.data?.resultCount} leads.</p>}
 
       <div className="lead-search-form-footer">
-        <p>Results use OpenStreetMap data. Missing website details mean “not listed,” not necessarily no website. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a></p>
+        <p>{providerWatch === "GOOGLE_PLACES" ? <>Results use Google Places data. See <a href="https://developers.google.com/maps/documentation/places/web-service/policies" target="_blank" rel="noreferrer" className="underline">Google Places policies</a>. </> : <>Results use OpenStreetMap data. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a>. </>}Missing website details mean “not listed,” not necessarily no website.</p>
         <Button type="submit" disabled={mutation.isPending} className="lead-search-submit">
           {mutation.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Searching...</> : <><Search className="w-4 h-4 mr-2" />Find leads</>}
         </Button>
       </div>
+      {mutation.isSuccess && mutation.variables?.provider === "GOOGLE_PLACES" && (
+        <section className="mt-6 rounded-lg border bg-card p-4 text-card-foreground" aria-label="Google Places search results">
+          <p className="mb-3 text-sm font-medium" translate="no">Google Maps</p>
+          <LeadsTable leads={(mutation.data?.data?.leads ?? []) as Lead[]} showActions={false} />
+          <p className="mt-3 text-xs text-muted-foreground">Google Maps results are temporary and are not saved in lead history.</p>
+        </section>
+      )}
     </form>
   );
 }

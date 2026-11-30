@@ -5,6 +5,7 @@ export const searchLeadsSchema = z.object({
   location: z.string().trim().min(2).max(200),
   limit: z.number().int().min(1).max(100).default(20),
   website: z.enum(["ANY", "HAS_WEBSITE", "NO_WEBSITE"]).default("ANY"),
+  provider: z.enum(["OPENSTREETMAP", "GOOGLE_PLACES"]).default("OPENSTREETMAP"),
 });
 
 export type SearchLeadsInput = z.infer<typeof searchLeadsSchema>;

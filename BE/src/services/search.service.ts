@@ -1,6 +1,7 @@
 import { searchRepository } from "../repositories/search.repository";
 import { leadRepository } from "../repositories/lead.repository";
 import { searchAndEnrich } from "./openstreetmap.service";
+import { searchGooglePlaces } from "./google-places.service";
 import { calculateLeadScore } from "./lead-scoring.service";
 import { detectOpportunities, opportunitySummary } from "./opportunity.service";
 import { ApiError } from "../utils/api-error";
@@ -9,6 +10,39 @@ import type { SearchLeadsInput } from "../validators/lead-search.validator";
 
 export class SearchService {
   async searchLeads(input: SearchLeadsInput) {
+    const textQuery = `${input.keyword} in ${input.location}`;
+    if (input.provider === "GOOGLE_PLACES") {
+      const normalized = await searchGooglePlaces(textQuery, input.limit);
+      const filtered = (input.website === "HAS_WEBSITE"
+        ? normalized.filter((lead) => Boolean(lead.website))
+        : input.website === "NO_WEBSITE"
+          ? normalized.filter((lead) => !lead.website)
+          : normalized).slice(0, input.limit);
+      const leads = filtered.map((lead) => {
+        const score = calculateLeadScore({ website: lead.website, rating: lead.rating, reviewCount: lead.reviewCount, phone: lead.phone, businessStatus: lead.businessStatus });
+        const opportunities = detectOpportunities({ website: lead.website, reviewCount: lead.reviewCount, rating: lead.rating, phone: lead.phone });
+        return {
+          ...lead,
+          id: lead.placeId,
+          websiteExists: Boolean(lead.website),
+          leadScore: score,
+          opportunitySummary: opportunitySummary(opportunities),
+          opportunities,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      });
+      return {
+        searchId: null,
+        provider: input.provider,
+        keyword: input.keyword,
+        location: input.location,
+        status: "COMPLETED",
+        resultCount: leads.length,
+        leads,
+      };
+    }
+
     // Create search record as PENDING then PROCESSING
     const search = await searchRepository.create({
       keyword: input.keyword,
@@ -19,7 +53,6 @@ export class SearchService {
     });
 
     try {
-      const textQuery = `${input.keyword} in ${input.location}`;
       const normalized = await searchAndEnrich(textQuery, Math.min(Math.max(input.limit * 5, 100), 500));
 
       // Apply filters that are lead-level

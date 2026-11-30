@@ -7,7 +7,7 @@ import { OpportunityBadge } from "./OpportunityBadge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Eye } from "lucide-react";
 
-export function LeadsTable({ leads }: { leads: Lead[] }) {
+export function LeadsTable({ leads, showActions = true }: { leads: Lead[]; showActions?: boolean }) {
   if (!leads.length) {
     return <p className="text-center py-12 text-muted-foreground">No leads found. Try adjusting filters or run a new search.</p>;
   }
@@ -24,7 +24,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
           <TableHead>Phone</TableHead>
           <TableHead>Opportunity</TableHead>
           <TableHead>Score</TableHead>
-          <TableHead>Actions</TableHead>
+          {showActions && <TableHead>Actions</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -53,11 +53,11 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
               </div>
             </TableCell>
             <TableCell><LeadScore score={lead.leadScore} /></TableCell>
-            <TableCell>
+            {showActions && <TableCell>
               <Link href={`/leads/${lead.id}`}>
                 <Button variant="outline" size="sm"><Eye className="w-4 h-4 mr-1" />View</Button>
               </Link>
-            </TableCell>
+            </TableCell>}
           </TableRow>
         ))}
       </TableBody>

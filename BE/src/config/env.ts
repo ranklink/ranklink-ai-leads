@@ -13,6 +13,7 @@ export const env = {
   AUTH_REQUIRED: false,
   FRONTEND_URL: process.env.FRONTEND_URL || "http://localhost:3000",
   DATABASE_URL: process.env.DATABASE_URL || "",
+  GOOGLE_PLACES_API_KEY: process.env.GOOGLE_PLACES_API_KEY || "",
   HUNTER_API_KEY: process.env.HUNTER_API_KEY || "",
   HUNTER_API_BASE_URL: process.env.HUNTER_API_BASE_URL || "https://api.hunter.io/v2",
   HUNTER_EMAIL_ACCOUNT_ID: process.env.HUNTER_EMAIL_ACCOUNT_ID || "",
