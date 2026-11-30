@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { getCountries, getStatesOfCountry } from "@countrystatecity/countries-browser";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,28 @@ export function LeadSearchForm({
   const router = useRouter();
   const qc = useQueryClient();
   const configuration = useQuery({ queryKey: ["automation", "configuration"], queryFn: automationApi.configuration, staleTime: 60_000 });
+  const countriesQuery = useQuery({ queryKey: ["location-data", "countries"], queryFn: getCountries, staleTime: 24 * 60 * 60 * 1000, retry: 1 });
+  const [countryCode, setCountryCode] = React.useState(initialLocation && initialLocation.trim().toLowerCase() !== "monaco" ? "" : "MC");
+  const [countrySearch, setCountrySearch] = React.useState(initialLocation && initialLocation.trim().toLowerCase() !== "monaco" ? "" : "Monaco");
+  const [stateSearch, setStateSearch] = React.useState("");
+  const countries = React.useMemo(() => [...(countriesQuery.data ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [countriesQuery.data]);
+  React.useEffect(() => {
+    if (initialLocation === undefined || countries.length === 0) return;
+    const normalizedLocation = initialLocation.trim().toLocaleLowerCase();
+    const matchedCountry = countries.find((country) => normalizedLocation === country.name.toLocaleLowerCase() || normalizedLocation.endsWith(`, ${country.name.toLocaleLowerCase()}`));
+    if (matchedCountry) {
+      setCountryCode(matchedCountry.iso2);
+      setCountrySearch(matchedCountry.name);
+    }
+  }, [countries, initialLocation]);
+  const statesQuery = useQuery({
+    queryKey: ["location-data", "states", countryCode],
+    queryFn: () => getStatesOfCountry(countryCode),
+    enabled: Boolean(countryCode),
+    staleTime: 24 * 60 * 60 * 1000,
+    retry: 1,
+  });
+  const states = React.useMemo(() => [...(statesQuery.data ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [statesQuery.data]);
 
   const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -121,10 +144,68 @@ export function LeadSearchForm({
           {errors.keyword && <p id="lead-keyword-error" className="lead-search-error" role="alert">{errors.keyword.message}</p>}
         </div>
         <div className="lead-search-field lead-search-field--wide">
-          <Label htmlFor="lead-location" className="lead-search-label">Location</Label>
+          <Label htmlFor="lead-country" className="lead-search-label">Country and state / region</Label>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="lead-search-select-wrap">
+              <Globe aria-hidden="true" className="lead-search-field-icon" />
+              <Input
+                id="lead-country"
+                className="lead-search-input"
+                list="lead-country-options"
+                placeholder="Type to search country…"
+                value={countrySearch}
+                onChange={(event) => {
+                  const nextCountryName = event.target.value;
+                  const nextCountry = countries.find((country) => country.name.toLocaleLowerCase() === nextCountryName.trim().toLocaleLowerCase());
+                  setCountrySearch(nextCountryName);
+                  setCountryCode(nextCountry?.iso2 ?? "");
+                  setStateSearch("");
+                  if (nextCountry) setValue("location", nextCountry.name, { shouldValidate: true, shouldDirty: true });
+                }}
+                aria-label="Country"
+                autoComplete="off"
+              />
+              <datalist id="lead-country-options">
+                {countries.map((country) => <option key={country.iso2} value={country.name} label={`${country.emoji} ${country.name}`} />)}
+              </datalist>
+            </div>
+            <div className="lead-search-select-wrap">
+              <MapPin aria-hidden="true" className="lead-search-field-icon" />
+              <Input
+                id="lead-state"
+                className="lead-search-input"
+                list="lead-state-options"
+                placeholder={statesQuery.isLoading ? "Loading regions…" : !countryCode ? "Choose country first" : states.length ? "Type to search state / region…" : "No regions listed"}
+                value={stateSearch}
+                disabled={!countryCode || statesQuery.isLoading || states.length === 0}
+                onChange={(event) => {
+                  const nextStateName = event.target.value;
+                  const state = states.find((option) => option.name.toLocaleLowerCase() === nextStateName.trim().toLocaleLowerCase());
+                  setStateSearch(nextStateName);
+                  const country = countries.find((option) => option.iso2 === countryCode);
+                  if (state && country) setValue("location", `${state.name}, ${country.name}`, { shouldValidate: true, shouldDirty: true });
+                }}
+                aria-label="State or region"
+                autoComplete="off"
+              />
+              <datalist id="lead-state-options">
+                {states.map((state) => <option key={state.id} value={state.name} />)}
+              </datalist>
+            </div>
+          </div>
+          {countriesQuery.isError && <p className="lead-search-error" role="status">Country options are unavailable. You can still enter any location below.</p>}
+          {statesQuery.isError && <p className="lead-search-error" role="status">State / region options are unavailable. You can still enter any location below.</p>}
+          <p className="text-xs text-muted-foreground">Location data: <a href="https://github.com/dr5hn/countries-states-cities-database" target="_blank" rel="noreferrer" className="underline">Countries States Cities Database</a> (ODbL).</p>
           <div className="lead-search-input-wrap">
             <MapPin aria-hidden="true" className="lead-search-field-icon" />
-            <Input id="lead-location" placeholder="City or country (e.g. Monaco)" className="lead-search-input" aria-invalid={!!errors.location} aria-describedby={errors.location ? "lead-location-error" : undefined} {...register("location")} />
+            <Input
+              id="lead-location"
+              placeholder="City, state, or any location (e.g. Monaco)"
+              className="lead-search-input"
+              aria-invalid={!!errors.location}
+              aria-describedby={errors.location ? "lead-location-error" : undefined}
+              {...register("location", { onChange: () => setStateSearch("") })}
+            />
           </div>
           {errors.location && <p id="lead-location-error" className="lead-search-error" role="alert">{errors.location.message}</p>}
         </div>
