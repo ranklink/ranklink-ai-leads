@@ -1,10 +1,12 @@
 import { apiRequest } from "./api";
-import type { Campaign, CampaignConfig, Page, RunSummary, RunDetail } from "@/types/automation";
+import type { Campaign, CampaignConfig, Page, RunSummary, RunDetail, WeeklyProspectingInput, WeeklyProspectingSubmission } from "@/types/automation";
 type Envelope<T> = { success: true; data: T };
 async function get<T>(path: string): Promise<T> { return (await apiRequest<Envelope<T>>(path)).data; }
 async function post<T>(path: string, body?: unknown, headers?: Record<string, string>): Promise<T> { return (await apiRequest<Envelope<T>>(path, { method: "POST", headers, body: JSON.stringify(body ?? {}) })).data; }
 export const automationApi = {
-  configuration: () => get<{ modes: string[]; aiProvider: string; aiConfigured: boolean; openStreetMapConfigured: boolean; hunterConfigured: boolean; hunterMailboxConfigured: boolean; outboundEnabled: boolean; outboundConfigured: boolean; outboundBlockers: string[] }>("/automation/configuration"),
+  configuration: () => get<{ modes: string[]; aiProvider: string; aiConfigured: boolean; openStreetMapConfigured: boolean; googlePlacesConfigured: boolean; hunterConfigured: boolean; hunterMailboxConfigured: boolean; outboundEnabled: boolean; outboundConfigured: boolean; outboundBlockers: string[] }>("/automation/configuration"),
+  weeklyProspecting: (limit = 20) => get<WeeklyProspectingSubmission[]>(`/weekly-prospecting?limit=${limit}`),
+  submitWeeklyProspecting: (input: WeeklyProspectingInput, requestKey: string) => post<WeeklyProspectingSubmission>("/weekly-prospecting", input, { "Idempotency-Key": requestKey }),
   campaigns: (page = 1) => get<Page<Campaign>>(`/campaigns?page=${page}`),
   campaign: (id: string) => get<Campaign>(`/campaigns/${id}`),
   create: (input: { name: string; config: CampaignConfig }) => post<Campaign>("/campaigns", input),

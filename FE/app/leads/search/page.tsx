@@ -3,7 +3,6 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { LeadSearchForm } from "@/components/leads/LeadSearchForm";
-import { NicheSuggestions } from "@/components/leads/NicheSuggestions";
 import { getSearches } from "@/services/searches.service";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,8 +31,6 @@ function SearchPageContent() {
 
   const [keyword, setKeyword] = useState<string>(() => urlKeyword || "Dentist");
   const [searchLocation, setSearchLocation] = useState<string>(() => urlLocation || "Bengaluru, Karnataka");
-  const location = searchLocation; // alias for legacy refs below
-  const setLocation = setSearchLocation;
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate from localStorage on mount if URL didn't provide values (fixes back-nav losing state)
@@ -68,7 +65,6 @@ function SearchPageContent() {
     staleTime: 1000 * 30,
   });
   const recent: any[] = searchesQuery.data?.data?.items ?? [];
-  const recentKeywordSet = new Set<string>(recent.map((s: any) => `${s.keyword.toLowerCase()}|${s.location.toLowerCase()}`));
   const lastSearch = recent[0];
 
   // Also check localStorage lastSearch for banner if API empty but storage has it
@@ -98,7 +94,7 @@ function SearchPageContent() {
       <header className="lead-search-intro">
         <p className="lead-search-eyebrow"><span /> LOCAL MARKET INTELLIGENCE</p>
         <h1>Find your next best customers</h1>
-        <p>Search local businesses, spot promising niches, and build a focused pipeline.</p>
+        <p>Search local businesses and build a focused pipeline.</p>
       </header>
       {/* Recently searched banner - fixes "can't see searched one after coming back" */}
       {bannerSearch && (
@@ -162,18 +158,6 @@ function SearchPageContent() {
             onLocationChange={setSearchLocation}
           />
         </div>
-      </section>
-      <section className="lead-search-secondary" aria-label="Niche discovery">
-        <NicheSuggestions
-          locationValue={searchLocation}
-          onSelectNiche={(niche) => {
-            setKeyword(niche);
-            document.getElementById("lead-search-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
-          }}
-          onLocationChange={setSearchLocation}
-          recentKeywordSet={recentKeywordSet}
-          recentSearches={recent}
-        />
       </section>
     </div>
   );

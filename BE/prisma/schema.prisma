@@ -127,6 +127,7 @@ model Organization {
   leads              Lead[]
   searches           LeadSearch[]
   campaigns          Campaign[]
+  weeklyProspecting  WeeklyProspecting[]
   agentJobs          AgentJob[]
   researchSnapshots  LeadResearch[]
   qualifications     LeadQualification[]
@@ -236,6 +237,7 @@ model Campaign {
   updatedAt         DateTime           @updatedAt
   runs              AutomationRun[]
   analyticsInsights AnalyticsInsight[]
+  weeklyProspecting WeeklyProspecting?
 
   @@index([organizationId, createdAt])
   @@index([status, nextRunAt])
@@ -248,34 +250,53 @@ enum CampaignStatus {
 }
 
 model AutomationRun {
-  id              String           @id @default(cuid())
-  campaignId      String
-  campaign        Campaign         @relation(fields: [campaignId], references: [id])
-  requestKey      String           @db.VarChar(100)
-  config          Json
-  campaignVersion Int
-  status          RunStatus        @default(QUEUED)
-  stage           String           @default("DISCOVERY") @db.VarChar(40)
-  searchId        String?
-  search          LeadSearch?      @relation(fields: [searchId], references: [id])
-  attempts        Int              @default(0)
-  aiCalls         Int              @default(0)
-  placesCalls     Int              @default(0) @map("googleCalls")
-  discoveryData   Json?
-  leaseToken      String?          @db.VarChar(64)
-  leaseUntil      DateTime?
-  availableAt     DateTime         @default(now())
-  errorCode       String?          @db.VarChar(100)
-  errorMessage    String?          @db.VarChar(500)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  finishedAt      DateTime?
-  assessments     LeadAssessment[]
-  events          RunEvent[]
-  agentJobs       AgentJob[]
+  id                String             @id @default(cuid())
+  campaignId        String
+  campaign          Campaign           @relation(fields: [campaignId], references: [id])
+  requestKey        String             @db.VarChar(100)
+  config            Json
+  campaignVersion   Int
+  status            RunStatus          @default(QUEUED)
+  stage             String             @default("DISCOVERY") @db.VarChar(40)
+  searchId          String?
+  search            LeadSearch?        @relation(fields: [searchId], references: [id])
+  attempts          Int                @default(0)
+  aiCalls           Int                @default(0)
+  placesCalls       Int                @default(0) @map("googleCalls")
+  discoveryData     Json?
+  leaseToken        String?            @db.VarChar(64)
+  leaseUntil        DateTime?
+  availableAt       DateTime           @default(now())
+  errorCode         String?            @db.VarChar(100)
+  errorMessage      String?            @db.VarChar(500)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  finishedAt        DateTime?
+  assessments       LeadAssessment[]
+  events            RunEvent[]
+  agentJobs         AgentJob[]
+  weeklyProspecting WeeklyProspecting?
 
   @@unique([campaignId, requestKey])
   @@index([status, availableAt, leaseUntil])
+}
+
+model WeeklyProspecting {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requestKey     String        @db.VarChar(100)
+  keyword        String        @db.VarChar(100)
+  location       String        @db.VarChar(200)
+  campaignId     String        @unique
+  campaign       Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  runId          String        @unique
+  run            AutomationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+
+  @@unique([organizationId, requestKey])
+  @@index([organizationId, createdAt])
+  @@map("weekly_prospecting")
 }
 
 enum RunStatus {

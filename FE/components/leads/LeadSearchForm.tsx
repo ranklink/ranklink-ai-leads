@@ -178,7 +178,7 @@ export function LeadSearchForm({
       {mutation.isSuccess && mutation.variables?.provider === "GOOGLE_PLACES" && (
         <section className="mt-6 rounded-lg border bg-card p-4 text-card-foreground" aria-label="Google Places search results">
           <p className="mb-3 text-sm font-medium" translate="no">Google Maps</p>
-          <LeadsTable leads={(mutation.data?.data?.leads ?? []) as Lead[]} showActions={false} />
+          <LeadsTable leads={(mutation.data?.data?.leads ?? []) as Lead[]} showActions={false} mapLinkLabel="Google profile" />
           <p className="mt-3 text-xs text-muted-foreground">Google Maps results are temporary and are not saved in lead history.</p>
         </section>
       )}

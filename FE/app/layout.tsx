@@ -22,6 +22,7 @@ function Navbar() {
           <Link href="/automations" className="agent-nav-link">Agent runs</Link>
           <Link href="/providers" className="agent-nav-link">Data providers</Link>
           <Link href="/campaigns" className="agent-nav-link">Campaigns</Link>
+          <Link href="/weekly-prospecting" className="agent-nav-link">Weekly prospects</Link>
           <Link href="/leads" className="agent-nav-link">Leads</Link>
           <Link href="/leads/search" className="agent-nav-link agent-nav-search"><Search size={14} /> Find leads</Link>
           <Link href="/dashboard" className="agent-nav-link">Insights</Link>

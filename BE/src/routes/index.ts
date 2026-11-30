@@ -7,11 +7,13 @@ import outreachRoutes from "./outreach.routes";
 import campaignRoutes from "./campaign.routes";
 import agentRoutes from "./agent.routes";
 import telegramRoutes from "./telegram.routes";
+import weeklyProspectingRoutes from "./weekly-prospecting.routes";
 
 const router = Router();
 router.use(campaignRoutes);
 router.use(agentRoutes);
 router.use("/telegram", telegramRoutes);
+router.use(weeklyProspectingRoutes);
 
 router.get("/health", (_req, res) => {
   res.json({ success: true, message: "API is running", timestamp: new Date().toISOString() });

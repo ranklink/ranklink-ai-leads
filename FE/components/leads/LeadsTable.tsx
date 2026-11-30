@@ -7,7 +7,7 @@ import { OpportunityBadge } from "./OpportunityBadge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Eye } from "lucide-react";
 
-export function LeadsTable({ leads, showActions = true }: { leads: Lead[]; showActions?: boolean }) {
+export function LeadsTable({ leads, showActions = true, mapLinkLabel }: { leads: Lead[]; showActions?: boolean; mapLinkLabel?: string }) {
   if (!leads.length) {
     return <p className="text-center py-12 text-muted-foreground">No leads found. Try adjusting filters or run a new search.</p>;
   }
@@ -22,6 +22,7 @@ export function LeadsTable({ leads, showActions = true }: { leads: Lead[]; showA
           <TableHead>Reviews</TableHead>
           <TableHead>Website</TableHead>
           <TableHead>Phone</TableHead>
+          {mapLinkLabel && <TableHead>{mapLinkLabel}</TableHead>}
           <TableHead>Opportunity</TableHead>
           <TableHead>Score</TableHead>
           {showActions && <TableHead>Actions</TableHead>}
@@ -45,6 +46,13 @@ export function LeadsTable({ leads, showActions = true }: { leads: Lead[]; showA
               )}
             </TableCell>
             <TableCell className="text-xs">{lead.phone || "-"}</TableCell>
+            {mapLinkLabel && <TableCell>
+              {lead.mapUrl ? (
+                <a href={lead.mapUrl} target="_blank" rel="noopener noreferrer" className="text-primary flex items-center gap-1 text-xs" aria-label={`${mapLinkLabel} for ${lead.name}`}>
+                  Open <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : <span className="text-muted-foreground text-xs">-</span>}
+            </TableCell>}
             <TableCell>
               <div className="flex flex-wrap gap-1 max-w-[180px]">
                 {lead.opportunities?.slice(0, 2).map((o, i) => (
